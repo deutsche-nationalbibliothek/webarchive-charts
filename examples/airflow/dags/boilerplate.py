@@ -206,11 +206,12 @@ def job_failed_callback(context: Context):
     )
     task_instance = context["task_instance"]
     job = task_instance.xcom_pull(task_ids="get_jobs")
+    print(task_instance.map_index)
 
     print("job")
-    print(job)
+    print(job[task_instance.map_index])
 
-    job_iri = job.get("job_iri")
+    job_iri = job[task_instance.map_index].get("job_iri")
 
     print(f"job {job_iri} failed")
     # TODO get `job_iri` from job object
@@ -260,6 +261,7 @@ def job_finish_callback(context: Context):
     print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
     print("job_finish was called")
     task_instance = context["task_instance"]
+    print(task_instance.map_index)
 
     task_result = task_instance.xcom_pull()
 
@@ -267,7 +269,7 @@ def job_finish_callback(context: Context):
 
     if isinstance(task_result, dict) and task_result.get("type") == "Exception":
         jobs = task_instance.xcom_pull(task_ids="get_jobs")
-        job = jobs[0]
+        job = jobs[task_instance.map_index]
         print(job)
         job_iri = job.get("job_iri")
 

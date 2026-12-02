@@ -92,7 +92,7 @@ def job_index():
                     print(
                         f"Successfully uploaded CDX data for {job['source_filename']} ({job['job_iri']})"
                     )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001, we want to report any exception
                 return cc.report_exception(e)
 
             return job

@@ -135,7 +135,7 @@ def s3_kubernetes_recompress_job():
                     )
                 # Recompressor(path_in_s3fs, path_out_s3fs).recompress()
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001, we want to report any exception
                 return cc.report_exception(e)
 
             print("end recompression")

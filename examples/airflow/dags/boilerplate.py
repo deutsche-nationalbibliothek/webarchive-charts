@@ -205,16 +205,10 @@ def job_failed_callback(context: Context):
         "!!! job_failed was called !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
     )
     task_instance = context["task_instance"]
-    job = task_instance.xcom_pull(task_ids="get_jobs")
-    print(task_instance.map_index)
-
-    print("job")
-    print(job[task_instance.map_index])
-
-    job_iri = job[task_instance.map_index].get("job_iri")
+    jobs = task_instance.xcom_pull(task_ids="get_jobs")
+    job_iri = jobs[task_instance.map_index].get("job_iri")
 
     print(f"job {job_iri} failed")
-    # TODO get `job_iri` from job object
 
     if isinstance(task_instance.task, KubernetesPodOperator):
         pod_operator = cast(KubernetesPodOperator, task_instance.task)
@@ -238,7 +232,7 @@ def job_failed_callback(context: Context):
         #   -> get Reason, HTTP response headers, and HTTP response body
 
         report = f"""
-        Task terminated with {base_status[0].state.terminated.reason}.
+        Task terminated with reason: {base_status[0].state.terminated.reason}.
 
         remote_pod:
 
@@ -246,7 +240,7 @@ def job_failed_callback(context: Context):
         """
 
         print(f"job_iri: {job_iri}")
-        report_job_status([{"job_iri": job_iri, "report": report}])
+        report_job_status({"job_iri": job_iri, "report": report})
 
         # finally we have to decide if the task should be rerun:
         # https://airflow.apache.org/docs/apache-airflow/stable/howto/dag-level-retry-via-callback.html
@@ -261,20 +255,15 @@ def job_finish_callback(context: Context):
     print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
     print("job_finish was called")
     task_instance = context["task_instance"]
-    print(task_instance.map_index)
 
     task_result = task_instance.xcom_pull()
 
-    print(task_result)
-
     if isinstance(task_result, dict) and task_result.get("type") == "Exception":
         jobs = task_instance.xcom_pull(task_ids="get_jobs")
-        job = jobs[task_instance.map_index]
-        print(job)
-        job_iri = job.get("job_iri")
+        job_iri = jobs[task_instance.map_index].get("job_iri")
 
         exception = task_result.get("exception")
-        traceback = task_result.get("exception")
+        traceback = task_result.get("traceback")
 
         report = f"""
         Task terminated with Exception: {exception}
@@ -283,21 +272,22 @@ def job_finish_callback(context: Context):
         """
 
         print(f"job_iri: {job_iri}")
-        report_job_status([{"job_iri": job_iri, "report": report}])
+        report_job_status({"job_iri": job_iri, "report": report})
 
-def report_job_status(jobs: list[dict]):
+
+def report_job_status(job: dict):
 
     sparql_update_conn = Connection.get("sparql_update_default")
 
     triples = []
 
+    job_status = job.get("job_status")
+    if "report" in job:
+        triples.append(f'<{job["job_iri"]}> wal:report """{job["report"]}""" .')
 
-    for job in jobs:
-        job_status = job.get("job_status")
-        if "report" in job:
-            triples.append(f'<{job["job_iri"]}> wal:report """{job["report"]}""" .')
-
-    triples.append(f"<{job['job_iri']}> wal:jobStatus jobstatus:{job_status or "failed"} .")
+    triples.append(
+        f"<{job['job_iri']}> wal:jobStatus jobstatus:{job_status or 'failed'} ."
+    )
 
     job_update = dedent(
         PREFIXES
@@ -311,8 +301,6 @@ def report_job_status(jobs: list[dict]):
         }
         """
     )
-
-    print(job_update)
 
     r = cc.sparql_update(sparql_update_conn, job_update)
 

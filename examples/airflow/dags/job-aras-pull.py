@@ -146,7 +146,7 @@ def s3_kubernetes_aras_pull_job():
 
                 print(s3.info(target_bucket_name))
                 print(s3.ls(target_bucket_name))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001, we want to report any exception
                 return cc.report_exception(e)
 
             return job

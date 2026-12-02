@@ -4,7 +4,8 @@ from boilerplate import (
     PROV_BASE_IRI,
     get_jobs,
     job_done,
-    job_failed,
+    job_failed_callback,
+    job_finish_callback,
     record_file_outputs,
 )
 from boilerplate import recompress_job_asset as job_asset
@@ -45,7 +46,8 @@ def s3_kubernetes_recompress_job():
                 "TARGET_BUCKET_NAME": target_bucket_name,
             },
             do_xcom_push=True,
-            on_failure_callback=job_failed,
+            on_failure_callback=job_failed_callback,
+            on_success_callback=job_finish_callback,
             pod_template_dict={
                 "spec": {
                     "containers": [
@@ -110,34 +112,41 @@ def s3_kubernetes_recompress_job():
 
             print("start recompression")
 
-            with s3.open(path_in_s3fs, "rb") as stream_in:
-                # TODO check if this works
-                # count = 0
-                # decompressed_stream_in = gzip.GzipFile(fileobj=stream_in)
-                # with s3.open(path_out_s3fs, "rb") as stream_out:
-                #     writer = WARCWriter(filebuf=stream_out, gzip=True)
+            try:
+                with s3.open(path_in_s3fs, "rb") as stream_in:
+                    # TODO check if this works
+                    # count = 0
+                    # decompressed_stream_in = gzip.GzipFile(fileobj=stream_in)
+                    # with s3.open(path_out_s3fs, "rb") as stream_out:
+                    #     writer = WARCWriter(filebuf=stream_out, gzip=True)
 
-                #     for record in ArchiveIterator(decompressed_stream_in,
-                #                                 no_record_parse=False,
-                #                                 arc2warc=True,
-                #                                 verify_http=False):
+                    #     for record in ArchiveIterator(decompressed_stream_in,
+                    #                                 no_record_parse=False,
+                    #                                 arc2warc=True,
+                    #                                 verify_http=False):
 
-                #         writer.write_record(record)
-                #         count += 1
+                    #         writer.write_record(record)
+                    #         count += 1
 
-                # print(f"{count} records read and recompressed")
+                    # print(f"{count} records read and recompressed")
 
-                Recompressor(None, None).decompress_and_recompress(
-                    stream_in, path_out_s3fs
-                )
-            # Recompressor(path_in_s3fs, path_out_s3fs).recompress()
+                    Recompressor(None, None).decompress_and_recompress(
+                        stream_in, path_out_s3fs
+                    )
+                # Recompressor(path_in_s3fs, path_out_s3fs).recompress()
+
+            except Exception as e:  # noqa: BLE001, we want to report any exception
+                return cc.report_exception(e)
+
             print("end recompression")
 
             print(s3.info(target_bucket_name))
             print(s3.ls(target_bucket_name))
             print(f"wrote recompressed file directly to {path_out_s3fs}")
 
-            job["files"] = [{"filename": job["source_filename"], "bucket": target_bucket_name}]
+            job["files"] = [
+                {"filename": job["source_filename"], "bucket": target_bucket_name}
+            ]
 
             return job
 

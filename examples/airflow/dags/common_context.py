@@ -234,6 +234,18 @@ class common_context:
         remote_graph = Graph(store=store, identifier=identifier)
         remote_graph += add_graph
 
+    @classmethod
+    def report_exception(cls, exception):
+        import traceback
+
+        tb = traceback.format_exception(exception)
+
+        return {
+            "type": "Exception",
+            "exception": str(exception),
+            "traceback": "".join(tb),
+        }
+
 
 def get_cc():
     return common_context, dedent(getsource(common_context))

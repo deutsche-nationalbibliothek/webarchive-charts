@@ -112,27 +112,32 @@ def s3_kubernetes_recompress_job():
 
             print("start recompression")
 
-            with s3.open(path_in_s3fs, "rb") as stream_in:
-                # TODO check if this works
-                # count = 0
-                # decompressed_stream_in = gzip.GzipFile(fileobj=stream_in)
-                # with s3.open(path_out_s3fs, "rb") as stream_out:
-                #     writer = WARCWriter(filebuf=stream_out, gzip=True)
+            try:
+                with s3.open(path_in_s3fs, "rb") as stream_in:
+                    # TODO check if this works
+                    # count = 0
+                    # decompressed_stream_in = gzip.GzipFile(fileobj=stream_in)
+                    # with s3.open(path_out_s3fs, "rb") as stream_out:
+                    #     writer = WARCWriter(filebuf=stream_out, gzip=True)
 
-                #     for record in ArchiveIterator(decompressed_stream_in,
-                #                                 no_record_parse=False,
-                #                                 arc2warc=True,
-                #                                 verify_http=False):
+                    #     for record in ArchiveIterator(decompressed_stream_in,
+                    #                                 no_record_parse=False,
+                    #                                 arc2warc=True,
+                    #                                 verify_http=False):
 
-                #         writer.write_record(record)
-                #         count += 1
+                    #         writer.write_record(record)
+                    #         count += 1
 
-                # print(f"{count} records read and recompressed")
+                    # print(f"{count} records read and recompressed")
 
-                Recompressor(None, None).decompress_and_recompress(
-                    stream_in, path_out_s3fs
-                )
-            # Recompressor(path_in_s3fs, path_out_s3fs).recompress()
+                    Recompressor(None, None).decompress_and_recompress(
+                        stream_in, path_out_s3fs
+                    )
+                # Recompressor(path_in_s3fs, path_out_s3fs).recompress()
+
+            except Exception as e:
+                return cc.report_exception(e)
+
             print("end recompression")
 
             print(s3.info(target_bucket_name))

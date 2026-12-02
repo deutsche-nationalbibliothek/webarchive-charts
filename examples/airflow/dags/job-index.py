@@ -1,6 +1,6 @@
 from airflow.providers.cncf.kubernetes.secret import Secret
 from airflow.sdk import dag, task, task_group
-from boilerplate import get_jobs, job_done
+from boilerplate import get_jobs, job_done, job_failed_callback, job_finish_callback
 from boilerplate import index_job_asset as job_asset
 from common_context import get_cc
 
@@ -40,6 +40,8 @@ def job_index():
                 "WARC_COLLECTION": warc_collection,
             },
             do_xcom_push=True,
+            on_failure_callback=job_failed_callback,
+            on_success_callback=job_finish_callback,
         )
         def index(cc_source: str, job: dict):
             import os
@@ -76,19 +78,22 @@ def job_index():
 
             cdx_stream = StringIO()
 
-            with s3.open(path_in_s3fs, "rb") as source_file:
-                CDXJIndexer(None, None).process_one(
-                    input_=source_file,
-                    output=cdx_stream,
-                    filename=job["source_filename"],
-                )
-                print(cdx_stream.getvalue())
-                response = requests.post(cdx_endpoint, data=cdx_stream.getvalue())
-                response.raise_for_status()
+            try:
+                with s3.open(path_in_s3fs, "rb") as source_file:
+                    CDXJIndexer(None, None).process_one(
+                        input_=source_file,
+                        output=cdx_stream,
+                        filename=job["source_filename"],
+                    )
+                    print(cdx_stream.getvalue())
+                    response = requests.post(cdx_endpoint, data=cdx_stream.getvalue())
+                    response.raise_for_status()
 
-                print(
-                    f"Successfully uploaded CDX data for {job['source_filename']} ({job['job_iri']})"
-                )
+                    print(
+                        f"Successfully uploaded CDX data for {job['source_filename']} ({job['job_iri']})"
+                    )
+            except Exception as e:
+                return cc.report_exception(e)
 
             return job
 

@@ -236,7 +236,15 @@ class common_context:
 
     @classmethod
     def report_exception(cls, exception):
-        return {"type": "Exception", "exception": str(exception)}
+        import traceback
+
+        tb = traceback.format_exception(exception)
+
+        return {
+            "type": "Exception",
+            "exception": str(exception),
+            "traceback": "".join(tb),
+        }
 
 
 def get_cc():

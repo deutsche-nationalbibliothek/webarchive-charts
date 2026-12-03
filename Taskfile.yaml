@@ -39,7 +39,8 @@ tasks:
       - |
         helm template -f values-{{.ENV}}.yaml . \
         | yq '..|.image? | select(.)' \
-        | sort -u
+        | sort -u \
+        | awk -v p="---" '{ print > ($0 ~ p ? "/dev/stderr" : "/dev/stdout")}'
 
 
   setup:minikube:

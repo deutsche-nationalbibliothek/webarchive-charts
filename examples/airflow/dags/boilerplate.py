@@ -99,7 +99,7 @@ dalajobs:ArasPullJob rdfs:label "Aras Pull Job" .
 
 
 job_creator_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "UpdateJobs")
-arras_pull_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "ArasPullJob")
+aras_pull_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "ArasPullJob")
 recompress_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "RecompressJob")
 metadataextract_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "MetadataExtractJob")
 titlebasicwash_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "TitledataBasicWashJob")

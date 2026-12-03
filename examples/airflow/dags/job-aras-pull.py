@@ -8,7 +8,7 @@ from boilerplate import (
     job_finish_callback,
     record_file_outputs,
 )
-from boilerplate import arras_pull_job_asset as job_asset
+from boilerplate import aras_pull_job_asset as job_asset
 from common_context import get_cc
 
 cc, cc_source = get_cc()

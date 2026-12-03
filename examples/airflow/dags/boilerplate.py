@@ -205,8 +205,8 @@ def job_failed_callback(context: Context):
         "!!! job_failed was called !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
     )
     task_instance = context["task_instance"]
-    jobs = task_instance.xcom_pull(task_ids="get_jobs")
-    job_iri = jobs[task_instance.map_index].get("job_iri")
+    job = task_instance.xcom_pull(task_ids="get_jobs", map_indexes=task_instance.map_index)
+    job_iri = job.get("job_iri")
 
     print(f"job {job_iri} failed")
 
@@ -256,11 +256,14 @@ def job_finish_callback(context: Context):
     print("job_finish was called")
     task_instance = context["task_instance"]
 
-    task_result = task_instance.xcom_pull()
+    task_result = task_instance.xcom_pull(task_ids=task_instance.task_id, map_indexes=task_instance.map_index)
+    print(f"task_result: {task_result}")
 
     if isinstance(task_result, dict) and task_result.get("type") == "Exception":
-        jobs = task_instance.xcom_pull(task_ids="get_jobs")
-        job_iri = jobs[task_instance.map_index].get("job_iri")
+        job = task_instance.xcom_pull(task_ids="get_jobs", map_indexes=task_instance.map_index)
+        job_iri = job.get("job_iri")
+
+        print(f"report exception for job: {job_iri}")
 
         exception = task_result.get("exception")
         traceback = task_result.get("traceback")
@@ -273,6 +276,8 @@ def job_finish_callback(context: Context):
 
         print(f"job_iri: {job_iri}")
         report_job_status({"job_iri": job_iri, "report": report})
+    else:
+        print("job finished without exception")
 
 
 def report_job_status(job: dict):

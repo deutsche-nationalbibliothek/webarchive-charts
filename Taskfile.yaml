@@ -33,6 +33,14 @@ tasks:
     cmds:
       - helm install --dry-run=client -f values-{{.ENV}}.yaml webarchive .
 
+  report:images:
+    desc: Get a list of referenced images in the helm chart
+    cmds:
+      - |
+        helm template -f values-{{.ENV}}.yaml . \
+        | yq '..|.image? | select(.)' \
+        | sort -u
+
 
   setup:minikube:
     desc: Setup the relevant stuff for local minikube setup

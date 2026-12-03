@@ -268,10 +268,10 @@ def job_finish_callback(context: Context):
         exception = task_result.get("exception")
         traceback = task_result.get("traceback")
 
+        print(traceback)
+
         report = f"""
         Task terminated with Exception: {exception}
-        traceback:
-        {traceback}
         """
 
         print(f"job_iri: {job_iri}")

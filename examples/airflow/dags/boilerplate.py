@@ -272,8 +272,10 @@ def job_finish_callback(context: Context):
 
         print(traceback)
 
+        exception_escaped = exception.replace("\\", "\\\\")
+
         report = f"""
-        Task terminated with Exception: {exception}
+        Task terminated with Exception: {exception_escaped}
         """
 
         print(f"job_iri: {job_iri}")

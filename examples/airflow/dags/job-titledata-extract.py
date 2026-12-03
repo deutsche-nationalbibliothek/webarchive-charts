@@ -56,7 +56,7 @@ def s3_kubernetes_titledata_extract_job():
                         {
                             "name": "base",
                             "resources": {
-                                "limits": {"cpu": "100m", "memory": "128Mi"},
+                                "limits": {"cpu": "100m", "memory": "256Mi"},
                                 "requests": {"cpu": "100m", "memory": "128Mi"},
                             },
                         },

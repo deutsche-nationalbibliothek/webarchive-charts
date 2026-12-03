@@ -38,8 +38,6 @@ spec:
                   name: {{ .Values.s3SecretKeyName | quote }}
                   key: rootSecretAccessKey
           volumeMounts:
-            - mountPath: {{ .Values.warcDirectory | quote }}
-              name: warcs
             - mountPath: "/webarchive/config.yaml"
               subPath: "config.yaml"
               name: pywb-config
@@ -47,9 +45,6 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
-        - name: warcs
-          persistentVolumeClaim:
-            claimName: warcs-pvc
         - name: pywb-config
           configMap:
             name: pywb-configmap

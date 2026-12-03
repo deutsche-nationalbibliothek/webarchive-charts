@@ -256,7 +256,9 @@ def job_finish_callback(context: Context):
     print("job_finish was called")
     task_instance = context["task_instance"]
 
-    task_result = task_instance.xcom_pull(task_ids=task_instance.task_id, map_indexes=task_instance.map_index)
+    task_result = task_instance.xcom_pull(
+        task_ids=task_instance.task_id, map_indexes=task_instance.map_index
+    )
     print(f"task_result: {task_result}")
 
     if isinstance(task_result, dict) and task_result.get("type") == "Exception":

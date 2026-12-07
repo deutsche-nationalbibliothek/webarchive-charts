@@ -29,8 +29,13 @@ recompress = {
     "condition": PREFIXES
     + dedent("""
         SELECT ?job ?file {
+            {
             ?file a wal:File ;
                 prov:wasAttributedTo wapplan:oGet .
+            } union {
+            ?file a wal:File ;
+                prov:wasAttributedTo wapplan:scoop .
+            }
 
             FILTER NOT EXISTS {
                 ?recompressedFile a wal:File ;

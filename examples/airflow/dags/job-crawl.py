@@ -1,4 +1,6 @@
-from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
+import json
+import uuid
+
 from airflow.providers.cncf.kubernetes.secret import Secret
 from airflow.sdk import dag, task, task_group
 from boilerplate import (
@@ -24,9 +26,12 @@ PROV_IRI = f"<{PROV_BASE_IRI}scoop>"
 JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
 
 # Define secrets - reference k8s secrets by connection ID label
-secret_s3_default = Secret("env", "SECRET_S3_DEFAULT", "s3-connection-secret", "value")
+secret_s3_default = Secret(
+    "env", "SECRET_S3_DEFAULT_CFG", "s3-connection-secret-config", "value"
+)
 
-target_bucket_name = "webarchive"
+# target_bucket_name = "webarchive"
+target_bucket_name = "waingest"
 
 
 @dag(
@@ -42,20 +47,40 @@ def s3_kubernetes_crawl_job():
         """Task group for a single CrawlJob"""
 
         @task.kubernetes_cmd(
-            args_only=True,
-            image="ghcr.io/deutsche-nationalbibliothek/crawler-scoop-image:main",
+            image="ghcr.io/deutsche-nationalbibliothek/crawler-scoop-image:main-s3cmd",
+            secrets=[secret_s3_default],
+            env_vars={
+                "TARGET_BUCKET_NAME": target_bucket_name,
+            },
             do_xcom_push=True,
         )
         def scoop_crawl(job: dict) -> list[str]:
 
+            file_uuid = uuid.uuid4()
+            file_name = f"{file_uuid}.warc.gz"
+
+            job["files"] = [{"filename": file_name, "bucket": target_bucket_name}]
+
+            configure_s3cmd = 'echo "$SECRET_S3_DEFAULT_CFG" > /root/.s3cfg'
+            print_s3cmd = "cat /root/.s3cfg"
+            scoop_command = f"scoop --chromium-sandbox false {job['seed']} -f warc-gzipped -o result.warc.gz"
+            s3_mkbucket = "( s3cmd mb s3://$TARGET_BUCKET_NAME || true )"
+            s3_upload = f"s3cmd put result.warc.gz s3://$TARGET_BUCKET_NAME/{file_name}"
+            xcom_return = f"echo '{json.dumps(job)}' > /airflow/xcom/return.json"
+            xcom_cat = f"cat /airflow/xcom/return.json"
+
+            commands = [
+                configure_s3cmd,
+                scoop_command,
+                s3_mkbucket,
+                s3_upload,
+                xcom_return,
+            ]
+
             return [
-                "--chromium-sandbox",
-                "false",
-                str(job["seed"]),
-                "-f",
-                "warc-gzipped",
-                "-o",
-                "result.warc.gz",
+                "/bin/sh",
+                "-c",
+                " && ".join(commands),
             ]
 
         # Define the workflow within the task group

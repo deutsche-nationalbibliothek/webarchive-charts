@@ -33,7 +33,7 @@ job_assetalias = AssetAlias("job-alias")
 
 
 @dag(
-    schedule=DeltaTriggerTimetable(timedelta(minutes=5)),  # "@once"
+    schedule=DeltaTriggerTimetable(timedelta(minutes=3)),  # "@once"
     description="Creates jobs",
     tags=["wacli"],
     max_active_runs=1,

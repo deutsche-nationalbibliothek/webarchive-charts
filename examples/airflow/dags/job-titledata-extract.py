@@ -145,13 +145,17 @@ def s3_kubernetes_titledata_extract_job():
         dc:relation ?seed_request, ?source_file ;
         dct:isPartOf ?bibo_website ;
         foaf:primaryTopic ?seedUrl .
+    optional { ?snapshot dc:relation ?seed_response }
 
-    ?seed_request a dowarc:WARCrecord ;
+    optional {
+        ?seed_request a dowarc:WARCrecord ;
+            dowarc:WARC-Target-URI ?seedUrl ;
+            dowarc:WARC-Type "request" ;
+            dowarc:WARC-Concurrent-To ?seed_response .
+    }
+
+    ?seed_response a dowarc:WARCrecord ;
         dowarc:WARC-Target-URI ?seedUrl ;
-        dowarc:WARC-Type "request" ;
-        dowarc:WARC-Concurrent-To ?response .
-
-    ?response a dowarc:WARCrecord ;
         dowarc:WARC-Type "response" ;
         dowarc:WARC-Record-ID ?record_id .
     """)

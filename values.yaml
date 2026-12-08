@@ -73,8 +73,8 @@ versitygw:
       sidecarDir: "/mnt/metadata"
   sidecar:
     enabled: true
-  persistence:
-    size: 60Gi
+  # persistence:
+  #   size: 100Gi
   # ingress:
   #   enabled: true
   #   annotations:

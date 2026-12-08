@@ -71,6 +71,7 @@ jobstatus:skip rdfs:label "skip" .
     PREFIXES
     + """
 wapplan:oGet
+wapplan:scoop
 """
 )
 
@@ -84,6 +85,7 @@ wal:Job
 wal:bucket
 wal:filename
 wal:idn
+wal:seed
 """
 )
 
@@ -94,12 +96,14 @@ dalajobs:RecompressJob rdfs:label "Recompress Job" .
 dalajobs:IndexJob rdfs:label "Index Job" .
 dalajobs:MetadataExtractJob rdfs:label "Metadata Extract Job" .
 dalajobs:ArasPullJob rdfs:label "Aras Pull Job" .
+dalajobs:CrawlJob rdfs:label "Crawl Job" .
 """
 )
 
 
 job_creator_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "UpdateJobs")
 aras_pull_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "ArasPullJob")
+crawl_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "CrawlJob")
 recompress_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "RecompressJob")
 metadataextract_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "MetadataExtractJob")
 titlebasicwash_job_asset = Asset(uri=DALAJOBS_ASSET_NAMESPACE + "TitledataBasicWashJob")

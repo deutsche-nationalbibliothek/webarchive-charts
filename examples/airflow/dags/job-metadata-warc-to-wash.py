@@ -46,9 +46,11 @@ insert {
     graph wag:warc {
         ?warcfile dct:relation ?request, ?response .
 
-        ?request dowarc:WARC-Target-URI ?seedUrl ; # Seed Request
-            dowarc:WARC-Type "request" ;
-            dowarc:WARC-Concurrent-To ?response .
+        optional {
+            ?request dowarc:WARC-Target-URI ?seedUrl ; # Seed Request
+                dowarc:WARC-Type "request" ;
+                dowarc:WARC-Concurrent-To ?response .
+        }
 
         ?response dowarc:WARC-Date ?date ; # Seed Response
             dowarc:WARC-Type "response" ;

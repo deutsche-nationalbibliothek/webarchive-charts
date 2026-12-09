@@ -84,8 +84,8 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
 
 @dag(
     schedule=job_asset,  # "@once"
-    description="Update WARC Metadata",
-    tags=["wacli"],
+    description="Generate WASH Metadata from (dowarc) WARC Metadata",
+    tags=["wa", "job", "metadata"],
     max_active_runs=1,
 )
 def job_metadata_warc_to_wash():

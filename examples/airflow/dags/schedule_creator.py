@@ -188,7 +188,7 @@ job_assetalias = AssetAlias("job-alias")
     tags=["wacli"],
     max_active_runs=1,
 )
-def job_creator():
+def schedule_creator():
 
     @task(outlets=[job_assetalias])
     def create_jobs(*, outlet_events):
@@ -220,4 +220,4 @@ def job_creator():
     create_jobs()
 
 
-job_creator()
+schedule_creator()

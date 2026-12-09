@@ -29,11 +29,11 @@ target_bucket_name = "webarchive"
 
 @dag(
     schedule=job_asset,  # "@once"
-    description="A recompress dag",
-    tags=["wacli"],
+    description="Recompress WARC files and move them from the ingest bucket to the webarchive bucket",
+    tags=["wa", "job"],
     max_active_runs=1,
 )
-def s3_kubernetes_recompress_job():
+def job_recompress():
 
     @task_group(group_id="recompress_workflow")
     def recompress_workflow(job: dict):
@@ -174,4 +174,4 @@ def s3_kubernetes_recompress_job():
     )
 
 
-s3_kubernetes_recompress_job()
+job_recompress()

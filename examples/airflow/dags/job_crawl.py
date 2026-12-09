@@ -37,10 +37,10 @@ target_bucket_name = "waingest"
 @dag(
     schedule=job_asset,  # "@once"
     description="A dag for crawling",
-    tags=["wacli"],
+    tags=["wa", "job", "ingest"],
     max_active_runs=1,
 )
-def s3_kubernetes_crawl_job():
+def job_crawl():
 
     @task_group(group_id="crawl_job_workflow")
     def crawl_job_workflow(job: dict):
@@ -91,4 +91,4 @@ def s3_kubernetes_crawl_job():
     )
 
 
-s3_kubernetes_crawl_job()
+job_crawl()

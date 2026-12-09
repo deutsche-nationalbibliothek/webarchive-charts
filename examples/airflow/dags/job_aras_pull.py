@@ -35,11 +35,11 @@ aras_repo = "warc"
 
 @dag(
     schedule=job_asset,  # "@once"
-    description="A k8n dag",
-    tags=["wacli"],
+    description="Job to pull WARC files from the Aras interface",
+    tags=["wa", "job", "ingest"],
     max_active_runs=1,
 )
-def s3_kubernetes_aras_pull_job():
+def job_aras_pull():
 
     @task_group(group_id="aras_pull_job_workflow")
     def aras_pull_job_workflow(job: dict):
@@ -164,4 +164,4 @@ def s3_kubernetes_aras_pull_job():
     # job_done.expand(job=job_execution.expand(job=get_jobs("?idn", "wal:ArasPullJob", {"wal:idn": "?idn"})))
 
 
-s3_kubernetes_aras_pull_job()
+job_aras_pull()

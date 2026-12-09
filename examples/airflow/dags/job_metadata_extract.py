@@ -31,10 +31,10 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
 @dag(
     schedule=job_asset,  # "@once"
     description="Extract Structured WARC Metadata",
-    tags=["wacli"],
+    tags=["wa", "job", "metadata"],
     max_active_runs=1,
 )
-def s3_kubernetes_metadata_extract_job():
+def job_metadata_extract():
 
     @task_group(group_id="metadata_extract_workflow")
     def metadata_extract_workflow(job: dict):
@@ -141,4 +141,4 @@ def s3_kubernetes_metadata_extract_job():
     )
 
 
-s3_kubernetes_metadata_extract_job()
+job_metadata_extract()

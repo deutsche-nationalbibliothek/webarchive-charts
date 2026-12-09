@@ -38,7 +38,7 @@ job_assetalias = AssetAlias("job-alias")
     tags=["wacli"],
     max_active_runs=1,
 )
-def job_trigger():
+def schedule_trigger():
 
     @task(outlets=[job_assetalias])
     def query_jobs(*, outlet_events):
@@ -52,4 +52,4 @@ def job_trigger():
     query_jobs()
 
 
-job_trigger()
+schedule_trigger()

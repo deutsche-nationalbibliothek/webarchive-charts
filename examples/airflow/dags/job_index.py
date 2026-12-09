@@ -23,8 +23,8 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
 
 @dag(
     schedule=job_asset,  # "@once"
-    description="An indexer dag",
-    tags=["wacli"],
+    description="A dag to index WARC files for the CDX index",
+    tags=["wa", "job", "cdx"],
     max_active_runs=1,
 )
 def job_index():

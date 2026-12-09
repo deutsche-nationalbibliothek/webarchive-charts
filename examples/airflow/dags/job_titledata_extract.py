@@ -33,10 +33,10 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
 @dag(
     schedule=job_asset,  # "@once"
     description="Extract Titel Data for Websites from WARC Payload",
-    tags=["wacli"],
+    tags=["wa", "job", "metadata"],
     max_active_runs=1,
 )
-def s3_kubernetes_titledata_extract_job():
+def job_titledata_extract():
 
     @task_group(group_id="titledata_extract_workflow")
     def titledata_extract_workflow(job: dict):
@@ -176,4 +176,4 @@ def s3_kubernetes_titledata_extract_job():
     )
 
 
-s3_kubernetes_titledata_extract_job()
+job_titledata_extract()

@@ -55,6 +55,7 @@ PREFIXES = dedent(f"""
 filestatus:clean rdfs:label "clean" .
 filestatus:indexed rdfs:label "indexed" .
 filestatus:metadata_extracted rdfs:label "Metadata Extracted" .
+filestatus:deleted rdfs:label "A File that is deleted" .
 """
 )
 

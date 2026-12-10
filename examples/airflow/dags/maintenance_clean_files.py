@@ -1,5 +1,6 @@
 from textwrap import dedent
 
+from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from airflow.providers.cncf.kubernetes.secret import Secret
 from airflow.sdk import Connection, dag, task
 from airflow.sdk.exceptions import AirflowSkipException
@@ -40,7 +41,6 @@ def maintenance_clean_files():
     Files that are successfully recompressed can be deleted from the waingest bucket.
     Files for which the recompression failed due to an error of the file can be deleted from the waingest bucket.
     """
-
 
     @task
     def get_files_to_delete():
@@ -89,7 +89,7 @@ def maintenance_clean_files():
                 {
                     "job_iri": None,
                     **{var: job[var]["value"] for var in projection},
-                    "bucket": "waingest"
+                    "bucket": "waingest",
                 }
                 for job in r.json()["results"]["bindings"]
             ]
@@ -100,34 +100,34 @@ def maintenance_clean_files():
 
     @task
     def delete_file(job: dict):
-        # TODO, delete file from s3
+        hook = S3Hook(aws_conn_id="s3_default")
+        hook.delete_objects(bucket=job["bucket"], keys=job["filename"])
         return job
 
-    update_file_status(delete_file(), "filestatus:deleted")
+    update_file_status(delete_file(get_files_to_delete()), "filestatus:deleted", cc)
 
+    # dedent("""
+    # PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+    # PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    # PREFIX dalajobs: <https://d-nb.info/standards/vocab/datalakejobs#>
+    # PREFIX wal: <https://d-nb.info/standards/elementset/wal#>
+    # PREFIX jobstatus: <https://d-nb.info/standards/vocab/jobstatus#>
+    # PREFIX filestatus: <https://d-nb.info/standards/vocab/filestatus#>
 
-    dedent("""
-    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-    PREFIX dalajobs: <https://d-nb.info/standards/vocab/datalakejobs#>
-    PREFIX wal: <https://d-nb.info/standards/elementset/wal#>
-    PREFIX jobstatus: <https://d-nb.info/standards/vocab/jobstatus#>
-    PREFIX filestatus: <https://d-nb.info/standards/vocab/filestatus#>
+    # SELECT * WHERE {
 
-    SELECT * WHERE {
+    # ?job a wal:Job ;
+    #     wal:file ?file ;
+    #     wal:jobStatus jobstatus:failed;
+    #     wal:report ?report .
 
-    ?job a wal:Job ;
-        wal:file ?file ;
-        wal:jobStatus jobstatus:failed;
-        wal:report ?report .
+    #     FILTER NOT EXISTS {
+    #         ?file wal:fileStatus filestatus:deleted
+    #     }
 
-        FILTER NOT EXISTS {
-            ?file wal:fileStatus filestatus:deleted
-        }
+    # } LIMIT 100
 
-    } LIMIT 100
+    # """)
 
-
-    """)
 
 maintenance_clean_files()

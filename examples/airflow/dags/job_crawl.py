@@ -47,10 +47,11 @@ def job_crawl():
         """Task group for a single CrawlJob"""
 
         @task.kubernetes_cmd(
-            image="ghcr.io/deutsche-nationalbibliothek/crawler-scoop-image:main-s3cmd",
+            image="ghcr.io/deutsche-nationalbibliothek/crawler-scoop-image:feature-hackTmpPath-s3cmd",
             secrets=[secret_s3_default],
             env_vars={
                 "TARGET_BUCKET_NAME": target_bucket_name,
+                "TMPDIR": "/tmp",
             },
             do_xcom_push=True,
         )

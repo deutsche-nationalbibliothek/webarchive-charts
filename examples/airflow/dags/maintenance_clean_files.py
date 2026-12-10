@@ -2,7 +2,7 @@ from textwrap import dedent
 
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from airflow.providers.cncf.kubernetes.secret import Secret
-from airflow.sdk import Connection, dag, task
+from airflow.sdk import Connection, dag, task, task_group
 from airflow.sdk.exceptions import AirflowSkipException
 from boilerplate import (
     PROV_BASE_IRI,
@@ -98,13 +98,19 @@ def maintenance_clean_files():
             print(file_query)
             print(r.text)
 
-    @task
-    def delete_file(job: dict):
-        hook = S3Hook(aws_conn_id="s3_default")
-        hook.delete_objects(bucket=job["bucket"], keys=job["filename"])
-        return job
+    @task_group(group_id="delete_file_workflow")
+    def delete_file_workflow(job: dict):
+        """Task group for a single file deletion"""
 
-    update_file_status(delete_file(get_files_to_delete()), "filestatus:deleted", cc)
+        @task
+        def delete_file(job: dict):
+            hook = S3Hook(aws_conn_id="s3_default")
+            hook.delete_objects(bucket=job["bucket"], keys=job["filename"])
+            return job
+
+        update_file_status(delete_file(job), "filestatus:deleted", cc)
+
+    delete_file_workflow.expand(job=get_files_to_delete())
 
     # dedent("""
     # PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>

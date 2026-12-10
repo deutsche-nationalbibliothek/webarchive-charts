@@ -35,7 +35,7 @@ job_assetalias = AssetAlias("job-alias")
 @dag(
     schedule=DeltaTriggerTimetable(timedelta(minutes=3)),  # "@once"
     description="Creates jobs",
-    tags=["wacli"],
+    tags=["wa", "schedule"],
     max_active_runs=1,
 )
 def schedule_trigger():

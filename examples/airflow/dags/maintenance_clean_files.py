@@ -1,16 +1,15 @@
 from textwrap import dedent
 
 from airflow.providers.cncf.kubernetes.secret import Secret
-from airflow.sdk import dag, task, task_group
+from airflow.sdk import Connection, dag, task
+from airflow.sdk.exceptions import AirflowSkipException
 from boilerplate import (
-    GRAPH_BASE_IRI,
     PROV_BASE_IRI,
-    get_jobs,
-    job_done,
     update_file_status,
 )
 from boilerplate import titleextract_job_asset as job_asset
 from common_context import get_cc
+from requests.exceptions import JSONDecodeError
 
 cc, cc_source = get_cc()
 
@@ -43,8 +42,12 @@ def maintenance_clean_files():
     """
 
 
+    @task
     def get_files_to_delete():
-        dedent("""
+
+        sparql_query_conn = Connection.get("sparql_query_default")
+
+        file_query = dedent("""
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         PREFIX dalajobs: <https://d-nb.info/standards/vocab/datalakejobs#>
@@ -55,16 +58,16 @@ def maintenance_clean_files():
 
         SELECT ?source_file ?filename WHERE {
 
-        ?job a wal:Job ;
-            wal:file ?file ;
-            wal:report ?report .
+            # ?job a wal:Job ;
+            #     wal:file ?file ;
+            #     wal:report ?report .
 
-        ?file wal:bucket "webarchive" ;
-            wal:fileStatus filestatus:clean ;
-            prov:wasDerivedFrom ?source_file .
+            ?file wal:bucket "webarchive" ;
+                wal:fileStatus filestatus:clean ;
+                prov:wasDerivedFrom ?source_file .
 
-        ?source_file wal:bucket "waingest" ;
-            wal:filename ?filename ;
+            ?source_file wal:bucket "waingest" ;
+                wal:filename ?filename ;
 
             FILTER NOT EXISTS {
                 ?source_file wal:fileStatus filestatus:deleted
@@ -73,8 +76,30 @@ def maintenance_clean_files():
         } LIMIT 100
         """)
 
+        print(file_query)
+        r = cc.sparql_query(sparql_query_conn, file_query)
+
+        if not r.json()["results"]["bindings"]:
+            raise AirflowSkipException
+
+        projection = ["source_file", "filename"]
+
+        try:
+            return [
+                {
+                    "job_iri": None,
+                    **{var: job[var]["value"] for var in projection},
+                    "bucket": "waingest"
+                }
+                for job in r.json()["results"]["bindings"]
+            ]
+        except JSONDecodeError:
+            print("Error")
+            print(file_query)
+            print(r.text)
+
     @task
-    def delete_file(job: dict, file_name: str, bucket: str):
+    def delete_file(job: dict):
         # TODO, delete file from s3
         return job
 

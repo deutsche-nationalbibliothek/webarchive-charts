@@ -185,7 +185,7 @@ job_assetalias = AssetAlias("job-alias")
 @dag(
     schedule=job_creator_asset,  # "@once"
     description="Creates jobs",
-    tags=["wacli"],
+    tags=["wa", "schedule"],
     max_active_runs=1,
 )
 def schedule_creator():

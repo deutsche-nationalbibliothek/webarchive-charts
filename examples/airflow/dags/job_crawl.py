@@ -47,13 +47,26 @@ def job_crawl():
         """Task group for a single CrawlJob"""
 
         @task.kubernetes_cmd(
-            image="ghcr.io/deutsche-nationalbibliothek/crawler-scoop-image:feature-hackTmpPath-s3cmd",
+            image="ghcr.io/deutsche-nationalbibliothek/crawler-scoop-image:feature-hackTmpPath-s3cmd@sha256:1e58ac0c8f198ea622d9efa2cac690d2060f395c2c73eba9ed460c2ed3532a0c",
             secrets=[secret_s3_default],
             env_vars={
                 "TARGET_BUCKET_NAME": target_bucket_name,
                 "TMPDIR": "/tmp",
             },
             do_xcom_push=True,
+            pod_template_dict={
+                "spec": {
+                    "containers": [
+                        {
+                            "name": "base",
+                            "resources": {
+                                "limits": {"cpu": "100m", "memory": "256Mi"},
+                                "requests": {"cpu": "100m", "memory": "256Mi"},
+                            },
+                        },
+                    ]
+                }
+            },
         )
         def scoop_crawl(job: dict) -> list[str]:
 
@@ -62,20 +75,26 @@ def job_crawl():
 
             job["files"] = [{"filename": file_name, "bucket": target_bucket_name}]
 
-            configure_s3cmd = 'echo "$SECRET_S3_DEFAULT_CFG" > /root/.s3cfg'
-            print_s3cmd = "cat /root/.s3cfg"
-            scoop_command = f"scoop --chromium-sandbox false {job['seed']} -f warc-gzipped -o result.warc.gz"
+            def error(exception: str):
+                return {"type": "Exception", "exception": str(exception)}
+
+            configure_s3cmd = 'echo "$SECRET_S3_DEFAULT_CFG" > /tmp/s3cfg'
+            scoop_command = f"scoop --chromium-sandbox false {job['seed']} -f warc-gzipped -o /tmp/result.warc.gz"
+            xcom_return_error = f"echo '{json.dumps(error("something is wrong, but scoop terminated"))}' > /airflow/xcom/return.json"
             s3_mkbucket = "( s3cmd mb s3://$TARGET_BUCKET_NAME || true )"
-            s3_upload = f"s3cmd put result.warc.gz s3://$TARGET_BUCKET_NAME/{file_name}"
+            s3_upload = f"s3cmd --config=/tmp/s3cfg put /tmp/result.warc.gz s3://$TARGET_BUCKET_NAME/{file_name}"
             xcom_return = f"echo '{json.dumps(job)}' > /airflow/xcom/return.json"
-            xcom_cat = f"cat /airflow/xcom/return.json"
+            xcom_cat = "cat /airflow/xcom/return.json"
 
             commands = [
                 configure_s3cmd,
                 scoop_command,
+                xcom_return_error,
+                xcom_cat,
                 s3_mkbucket,
                 s3_upload,
                 xcom_return,
+                xcom_cat,
             ]
 
             return [

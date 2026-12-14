@@ -124,7 +124,7 @@ def get_jobs(
     job_query = dedent(
         PREFIXES
         + f"""
-    SELECT ?job {" ".join(f"?{var}" for var in projection)} {{
+    SELECT DISTINCT ?job {" ".join(f"?{var}" for var in projection)} {{
         GRAPH wag:jobs {{
             ?job a {rdf_type} ;
     """

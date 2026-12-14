@@ -42,6 +42,19 @@ def job_index():
             do_xcom_push=True,
             on_failure_callback=job_failed_callback,
             on_success_callback=job_finish_callback,
+            pod_template_dict={
+                "spec": {
+                    "containers": [
+                        {
+                            "name": "base",
+                            "resources": {
+                                "limits": {"cpu": "100m", "memory": "256Mi"},
+                                "requests": {"cpu": "100m", "memory": "128Mi"},
+                            },
+                        },
+                    ]
+                }
+            },
         )
         def index(cc_source: str, job: dict):
             import os

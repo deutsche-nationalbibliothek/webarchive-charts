@@ -54,8 +54,8 @@ def job_metadata_extract():
                         {
                             "name": "base",
                             "resources": {
-                                "limits": {"cpu": "100m", "memory": "256Mi"},
-                                "requests": {"cpu": "100m", "memory": "256Mi"},
+                                "limits": {"cpu": "100m", "memory": "512Mi"},
+                                "requests": {"cpu": "100m", "memory": "512Mi"},
                             },
                         },
                     ]

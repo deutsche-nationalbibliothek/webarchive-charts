@@ -392,3 +392,30 @@ def record_file_outputs(
     r.raise_for_status()
 
     return job
+
+
+def classify_report(report):
+    """Classify failure reasons into categories based on patterns in the report."""
+    # ASCII encoding errors (German Umlaut issues)
+    if "ascii" in report.lower() and "codec" in report:
+        return "ASCII_ENCODING_ERROR"
+    # HTTP 400 errors (CDX service issues)
+    elif "400" in report and "Bad Request" in report:
+        return "HTTP_400_BAD_REQUEST"
+    # Storage full (disk space issues)
+    elif "No space left on device" in report or "InsufficientStorage" in report:
+        return "STORAGE_FULL"
+    # Pod error (OOMKilled reason from Kubernetes)
+    elif "terminated with reason" in report and "OOMKilled" in report:
+        return "POD_OOM"
+    # Pod error (Error reason from Kubernetes)
+    elif "terminated with reason" in report and "Error" in report:
+        return "POD_ERROR"
+    # File not found / path errors
+    elif "Exception: webarchive" in report:
+        return "FILE_NOT_FOUND"
+    # General error (fallback)
+    elif "Error" in report or "error" in report.lower():
+        return "GENERAL_ERROR"
+    else:
+        return "UNKNOWN"

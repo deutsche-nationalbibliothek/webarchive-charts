@@ -1,49 +1,13 @@
 from textwrap import dedent
 
-from airflow.sdk import AssetAlias, Connection, dag, task
-from boilerplate import (
-    PREFIXES,
-    index_job_asset,
-    job_creator_asset,
-    metadataextract_job_asset,
-    recompress_job_asset,
-    titlebasicwash_job_asset,
-    titleextract_job_asset,
-)
+from airflow.sdk import Connection, dag, task
+from boilerplate import PREFIXES, classify_report
 from common_context import get_cc
 
 ## Uses the following connections
 # sparql_update_default: sparql-update-connection-secret
 
 cc, _ = get_cc()
-
-
-# Classify errors based on patterns in the report
-def classify_report(report):
-    """Classify failure reasons into categories."""
-    # ASCII encoding errors (German Umlaut issues)
-    if "ascii" in report.lower() and "codec" in report:
-        return "ASCII_ENCODING_ERROR"
-    # HTTP 400 errors (CDX service issues)
-    elif "400" in report and "Bad Request" in report:
-        return "HTTP_400_BAD_REQUEST"
-    # Storage full (disk space issues)
-    elif "No space left on device" in report or "InsufficientStorage" in report:
-        return "STORAGE_FULL"
-    # Pod error (OOMKilled reason from Kubernetes)
-    elif "terminated with reason" in report and "OOMKilled" in report:
-        return "POD_OOM"
-    # Pod error (Error reason from Kubernetes)
-    elif "terminated with reason" in report and "Error" in report:
-        return "POD_ERROR"
-    # File not found / path errors
-    elif "Exception: webarchive" in report:
-        return "FILE_NOT_FOUND"
-    # General error (fallback)
-    elif "Error" in report or "error" in report.lower():
-        return "GENERAL_ERROR"
-    else:
-        return "UNKNOWN"
 
 
 retry_classes = ["HTTP_400_BAD_REQUEST", "STORAGE_FULL", "POD_OOM", "POD_ERROR"]
@@ -58,7 +22,6 @@ PREFIX jobstatus: <https://d-nb.info/standards/vocab/jobstatus#>
 SELECT ?job ?report WHERE {
 
   ?job a wal:Job ;
-    wal:file ?file ;
     wal:jobStatus jobstatus:failed;
     wal:report ?report .
 
@@ -67,7 +30,7 @@ SELECT ?job ?report WHERE {
 
 
 @dag(
-    schedule=job_creator_asset,  # "@once"
+    schedule=None,  # "@once"
     description="Retry jobs, by unsetting the status for failed jobs",
     tags=["wa", "schedule"],
     max_active_runs=1,

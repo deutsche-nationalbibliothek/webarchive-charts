@@ -32,14 +32,13 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
 
 @dag(
     schedule=job_asset,  # "@once"
-    description="Remove failed files from ingest bucket",
+    description="Remove successfully recompressed files from ingest bucket",
     tags=["wa", "job"],
     max_active_runs=1,
 )
 def maintenance_clean_files():
     """
     Files that are successfully recompressed can be deleted from the waingest bucket.
-    Files for which the recompression failed due to an error of the file can be deleted from the waingest bucket.
     """
 
     @task

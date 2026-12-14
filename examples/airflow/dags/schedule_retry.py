@@ -17,207 +17,103 @@ from common_context import get_cc
 
 cc, _ = get_cc()
 
-recompress = {
-    "insert": dedent("""
-        {
-            GRAPH wag:jobs {
-                ?job a wal:Job, dalajobs:RecompressJob ;
-                    wal:file ?file .
-            }
-        }
-        """),
-    "condition": PREFIXES
-    + dedent("""
-        SELECT ?job ?file {
-            {
-            ?file a wal:File ;
-                prov:wasAttributedTo wapplan:oGet .
-            } union {
-            ?file a wal:File ;
-                prov:wasAttributedTo wapplan:scoop .
-            }
 
-            FILTER NOT EXISTS {
-                ?recompressedFile a wal:File ;
-                    wal:fileStatus filestatus:clean ;
-                    prov:wasDerivedFrom ?file .
-            }
-
-            FILTER NOT EXISTS {
-                ?recompressJob a dalajobs:RecompressJob ;
-                    wal:file ?file .
-            }
-
-            BIND (UUID() as ?job)
-        }
-        """),
-}
-
-index = {
-    "insert": dedent("""
-        {
-            GRAPH wag:jobs {
-                ?job a wal:Job, dalajobs:IndexJob ;
-                    wal:file ?file .
-            }
-        }
-        """),
-    "condition": PREFIXES
-    + dedent("""
-        SELECT ?job ?file  {
-            ?file a wal:File ;
-                wal:fileStatus filestatus:clean .
-
-            FILTER NOT EXISTS {
-                ?file wal:fileStatus filestatus:indexed .
-            }
-
-            FILTER NOT EXISTS {
-                ?recompressJob a dalajobs:IndexJob ;
-                    wal:file ?file .
-            }
-
-            BIND (UUID() as ?job)
-        }
-        """),
-}
-
-metadata_extract = {
-    "insert": dedent("""
-        {
-            GRAPH wag:jobs {
-                ?job a wal:Job, dalajobs:MetadataExtractJob ;
-                    wal:file ?file .
-            }
-        }
-        """),
-    "condition": PREFIXES
-    + dedent("""
-        SELECT ?job ?file {
-            ?file a wal:File ;
-                wal:fileStatus filestatus:clean .
-
-            FILTER NOT EXISTS {
-                ?file wal:fileStatus filestatus:metadata_extracted .
-            }
-
-            FILTER NOT EXISTS {
-                ?recompressJob a dalajobs:MetadataExtractJob ;
-                    wal:file ?file .
-            }
-
-            BIND (UUID() as ?job)
-        }
-        """),
-}
-
-metadata_wash_convert = {
-    "insert": dedent("""
-        {
-            GRAPH wag:jobs {
-                ?job a wal:Job, dalajobs:TitledataBasicWashJob ;
-                    wal:file ?file .
-            }
-        }
-        """),
-    "condition": PREFIXES
-    + dedent("""
-        SELECT ?job ?file {
-            ?file a wal:File ;
-                wal:fileStatus filestatus:metadata_extracted .
-
-            FILTER NOT EXISTS {
-                ?snapshot a lv:ArchivedWebPage ; dc:relation ?file .
-            }
-
-            FILTER NOT EXISTS {
-                ?recompressJob a dalajobs:TitledataBasicWashJob ;
-                    wal:file ?file .
-            }
-
-            BIND (UUID() as ?job)
-        }
-        """),
-}
-
-titledata_extract = {
-    "insert": dedent("""
-        {
-            GRAPH wag:jobs {
-                ?job a wal:Job, dalajobs:TitledataExtractJob ;
-                    wal:file ?file .
-            }
-        }
-        """),
-    "condition": PREFIXES
-    + dedent("""
-        SELECT ?job ?file {
-            ?file a wal:File ;
-                wal:fileStatus filestatus:metadata_extracted .
-            ?snapshot a lv:ArchivedWebPage ; dc:relation ?file .
-
-            FILTER NOT EXISTS {
-                ?file wal:fileStatus filestatus:titledata_extracted .
-            }
-
-            FILTER NOT EXISTS {
-                ?recompressJob a dalajobs:TitledataExtractJob ;
-                    wal:file ?file .
-            }
-
-            BIND (UUID() as ?job)
-        }
-        """),
-}
-
-job_updates = {
-    recompress_job_asset: recompress,
-    titleextract_job_asset: index,
-    metadataextract_job_asset: metadata_extract,
-    titlebasicwash_job_asset: metadata_wash_convert,
-    index_job_asset: titledata_extract,
-}
+# Classify errors based on patterns in the report
+def classify_report(report):
+    """Classify failure reasons into categories."""
+    # ASCII encoding errors (German Umlaut issues)
+    if "ascii" in report.lower() and "codec" in report:
+        return "ASCII_ENCODING_ERROR"
+    # HTTP 400 errors (CDX service issues)
+    elif "400" in report and "Bad Request" in report:
+        return "HTTP_400_BAD_REQUEST"
+    # Storage full (disk space issues)
+    elif "No space left on device" in report or "InsufficientStorage" in report:
+        return "STORAGE_FULL"
+    # Pod error (OOMKilled reason from Kubernetes)
+    elif "terminated with reason" in report and "OOMKilled" in report:
+        return "POD_OOM"
+    # Pod error (Error reason from Kubernetes)
+    elif "terminated with reason" in report and "Error" in report:
+        return "POD_ERROR"
+    # File not found / path errors
+    elif "Exception: webarchive" in report:
+        return "FILE_NOT_FOUND"
+    # General error (fallback)
+    elif "Error" in report or "error" in report.lower():
+        return "GENERAL_ERROR"
+    else:
+        return "UNKNOWN"
 
 
-job_assetalias = AssetAlias("job-alias")
+retry_classes = ["HTTP_400_BAD_REQUEST", "STORAGE_FULL", "POD_OOM", "POD_ERROR"]
+
+failures_query = dedent("""
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dalajobs: <https://d-nb.info/standards/vocab/datalakejobs#>
+PREFIX wal: <https://d-nb.info/standards/elementset/wal#>
+PREFIX jobstatus: <https://d-nb.info/standards/vocab/jobstatus#>
+
+SELECT ?job ?report WHERE {
+
+  ?job a wal:Job ;
+    wal:file ?file ;
+    wal:jobStatus jobstatus:failed;
+    wal:report ?report .
+
+} LIMIT 100
+""")
 
 
 @dag(
     schedule=job_creator_asset,  # "@once"
-    description="Creates jobs",
-    tags=["wacli"],
+    description="Retry jobs, by unsetting the status for failed jobs",
+    tags=["wa", "schedule"],
     max_active_runs=1,
 )
-def schedule_creator():
+def schedule_retry():
 
-    @task(outlets=[job_assetalias])
-    def create_jobs(*, outlet_events):
+    @task()  # outlets=[schedule_trigger] <- does not yet exist
+    def retry_jobs(*, outlet_events):
         sparql_query_conn = Connection.get("sparql_query_default")
         sparql_update_conn = Connection.get("sparql_update_default")
 
-        for job_asset, insert_condition_dict in job_updates.items():
-            insert = insert_condition_dict["insert"]
-            condition = insert_condition_dict["condition"]
+        failures_response = cc.sparql_query(sparql_query_conn, failures_query)
+        failures_response.raise_for_status()
 
-            condition_response = cc.sparql_query(sparql_query_conn, condition)
-            condition_response.raise_for_status()
+        if failures_response.json()["results"]["bindings"]:
+            values = ""
 
-            if condition_response.json()["results"]["bindings"]:
-                values = ""
-                for binding in condition_response.json()["results"]["bindings"]:
-                    values += f"""
-                        ( <{binding["job"]["value"]}> <{binding["file"]["value"]}> )
-                    """
-                    values_clause = "VALUES (?job ?file) { " + values + " }"
+            for binding in failures_response.json()["results"]["bindings"]:
+                report = binding["report"]["value"].strip()
+                job = binding["job"]["value"]
+                error_class = classify_report(report)
 
-                update = PREFIXES + f"INSERT {insert} WHERE {{ {values_clause} }}"
+                if error_class in retry_classes:
+                    values += dedent(f"""
+                        (  <{job}> )
+                    """)
 
-                update_response = cc.sparql_update(sparql_update_conn, update)
+            delete = dedent("""
+            {
+                GRAPH wag:jobs {
+                    ?job wal:jobStatus jobstatus:failed ;
+                        wal:report ?report .
+                }
+            }
+            """)
 
-                update_response.raise_for_status()
-                outlet_events[job_assetalias].add(job_asset)
+            values_clause = "VALUES (?job) { " + values + " }"
 
-    create_jobs()
+            update = PREFIXES + f"DELETE {delete} WHERE {{ {values_clause} }}"
+
+            print(update)
+
+            update_response = cc.sparql_update(sparql_update_conn, update)
+            update_response.raise_for_status()
+
+    retry_jobs()
 
 
-schedule_creator()
+schedule_retry()

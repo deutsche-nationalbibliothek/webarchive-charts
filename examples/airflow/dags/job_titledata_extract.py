@@ -7,6 +7,8 @@ from boilerplate import (
     PROV_BASE_IRI,
     get_jobs,
     job_done,
+    job_failed_callback,
+    job_finish_callback,
     update_file_status,
 )
 from boilerplate import titleextract_job_asset as job_asset
@@ -50,6 +52,8 @@ def job_titledata_extract():
                 "GRAPH_BASE_IRI": GRAPH_BASE_IRI,
             },
             do_xcom_push=True,
+            on_failure_callback=job_failed_callback,
+            on_success_callback=job_finish_callback,
             pod_template_dict={
                 "spec": {
                     "containers": [
@@ -105,12 +109,17 @@ def job_titledata_extract():
             print(f"look for: {bibo_website} in record {select_record_id}")
 
             record_graph = Graph()
-            with s3.open(path_in_s3fs, "rb") as stream_in:
-                for _, target_uri, html_payload in read_html_payload(
-                    stream_in, select_record_id
-                ):
-                    metadata = extract_metadata(target_uri, html_payload)
-                    map_metadata_to_graph(record_graph, bibo_website, metadata)
+
+            try:
+                with s3.open(path_in_s3fs, "rb") as stream_in:
+                    for _, target_uri, html_payload in read_html_payload(
+                        stream_in, select_record_id
+                    ):
+                        metadata = extract_metadata(target_uri, html_payload)
+                        map_metadata_to_graph(record_graph, bibo_website, metadata)
+
+            except Exception as e:  # noqa: BLE001, we want to report any exception
+                return cc.report_exception(e)
 
             print("end title data extraction")
             print("start add title data to graph")

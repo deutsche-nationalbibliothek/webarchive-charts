@@ -5,6 +5,8 @@ from boilerplate import (
     PROV_BASE_IRI,
     get_jobs,
     job_done,
+    job_failed_callback,
+    job_finish_callback,
     update_file_status,
 )
 from boilerplate import metadataextract_job_asset as job_asset
@@ -48,6 +50,8 @@ def job_metadata_extract():
                 "GRAPH_BASE_IRI": GRAPH_BASE_IRI,
             },
             do_xcom_push=True,
+            on_failure_callback=job_failed_callback,
+            on_success_callback=job_finish_callback,
             pod_template_dict={
                 "spec": {
                     "containers": [
@@ -102,9 +106,13 @@ def job_metadata_extract():
             # that we have one crawl per file with one seed.
             # TODO: once we also have crawl jobs, we will know the seed urls from the crawl jobs and somehow have to get the conclusion to the respective records.
 
-            with s3.open(path_in_s3fs, "rb") as stream_in:
-                graph = extract_metadata_simple(stream_in, URIRef(job["source_file"]))
-                seed_graph = get_seed_record(graph, **guess_seed_request(graph))
+            try:
+                with s3.open(path_in_s3fs, "rb") as stream_in:
+                    graph = extract_metadata_simple(stream_in, URIRef(job["source_file"]))
+                    seed_graph = get_seed_record(graph, **guess_seed_request(graph))
+
+            except Exception as e:  # noqa: BLE001, we want to report any exception
+                return cc.report_exception(e)
 
             print("end metadata extraction")
             print("start add metadata to graph")

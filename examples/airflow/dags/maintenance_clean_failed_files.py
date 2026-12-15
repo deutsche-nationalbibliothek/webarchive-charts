@@ -24,6 +24,7 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX dalajobs: <https://d-nb.info/standards/vocab/datalakejobs#>
 PREFIX wal: <https://d-nb.info/standards/elementset/wal#>
 PREFIX jobstatus: <https://d-nb.info/standards/vocab/jobstatus#>
+PREFIX filestatus: <https://d-nb.info/standards/vocab/filestatus#>
 
 SELECT ?job ?report ?source_file ?filename WHERE {
 
@@ -34,6 +35,8 @@ SELECT ?job ?report ?source_file ?filename WHERE {
 
   ?source_file wal:bucket "waingest" ;
     wal:filename ?filename .
+
+  filter not exists { ?source_file wal:fileStatus filestatus:deleted }
 
 } LIMIT 100
 """)

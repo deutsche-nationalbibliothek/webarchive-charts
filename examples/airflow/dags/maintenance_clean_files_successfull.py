@@ -36,7 +36,7 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
     tags=["wa", "job"],
     max_active_runs=1,
 )
-def maintenance_clean_files():
+def maintenance_clean_files_successfull():
     """
     Files that are successfully recompressed can be deleted from the waingest bucket.
     """
@@ -78,12 +78,12 @@ def maintenance_clean_files():
         print(file_query)
         r = cc.sparql_query(sparql_query_conn, file_query)
 
-        if not r.json()["results"]["bindings"]:
-            raise AirflowSkipException
-
-        projection = ["source_file", "filename"]
-
         try:
+            if not r.json()["results"]["bindings"]:
+                raise AirflowSkipException
+
+            projection = ["source_file", "filename"]
+
             return [
                 {
                     "job_iri": None,
@@ -135,4 +135,4 @@ def maintenance_clean_files():
     # """)
 
 
-maintenance_clean_files()
+maintenance_clean_files_successfull()

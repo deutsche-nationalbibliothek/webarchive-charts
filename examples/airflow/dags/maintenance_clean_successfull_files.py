@@ -36,7 +36,7 @@ JOB_TYPE_QNAME = "dalajobs:" + JOB_IRI_LOCAL_PART
     tags=["wa", "job"],
     max_active_runs=1,
 )
-def maintenance_clean_files_successfull():
+def maintenance_clean_successfull_files():
     """
     Files that are successfully recompressed can be deleted from the waingest bucket.
     """
@@ -111,28 +111,5 @@ def maintenance_clean_files_successfull():
 
     delete_file_workflow.expand(job=get_files_to_delete())
 
-    # dedent("""
-    # PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-    # PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-    # PREFIX dalajobs: <https://d-nb.info/standards/vocab/datalakejobs#>
-    # PREFIX wal: <https://d-nb.info/standards/elementset/wal#>
-    # PREFIX jobstatus: <https://d-nb.info/standards/vocab/jobstatus#>
-    # PREFIX filestatus: <https://d-nb.info/standards/vocab/filestatus#>
 
-    # SELECT * WHERE {
-
-    # ?job a wal:Job ;
-    #     wal:file ?file ;
-    #     wal:jobStatus jobstatus:failed;
-    #     wal:report ?report .
-
-    #     FILTER NOT EXISTS {
-    #         ?file wal:fileStatus filestatus:deleted
-    #     }
-
-    # } LIMIT 100
-
-    # """)
-
-
-maintenance_clean_files_successfull()
+maintenance_clean_successfull_files()

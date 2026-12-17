@@ -28,6 +28,8 @@ data:
           instance_template_map:
             {{ .Values.mkrdf.homeIri | quote }}: home.html
             https://webarchiv.apps.dnb.de/wacalog/: home.html
+            https://webarchiv.apps.dnb.de/wacalog/snapshots/: snapshots.html
+            https://webarchiv.apps.dnb.de/wacalog/warcfiles/: warcfiles.html
     hooks:
       - plugins/datetime_format.py
   index.md: |

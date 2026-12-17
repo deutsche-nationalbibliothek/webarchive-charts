@@ -48,7 +48,7 @@ def job_index():
                         {
                             "name": "base",
                             "resources": {
-                                "limits": {"cpu": "100m", "memory": "256Mi"},
+                                "limits": {"cpu": "100m", "memory": "512Mi"},
                                 "requests": {"cpu": "100m", "memory": "128Mi"},
                             },
                         },
